@@ -13,6 +13,12 @@ public class ChatServisi
     /// <summary>Cevap üretecek modelin adı.</summary>
     public string Model { get; set; } = "gemma3:4b";
 
+    /// <summary>Botun rolünü ve nasıl cevap vereceğini belirleyen talimat.</summary>
+    public string SistemTalimati { get; set; } =
+        "Rolün: Nesne Tabanlı Programlama dersinin yardımcı asistanı. " +
+        "Türkçe, kısa ve anlaşılır cevap ver. Kod örneklerini C# ile yaz. " +
+        "Emin olmadığın konularda bunu açıkça söyle.";
+
     /// <summary>Konuşma geçmişi. Dışarıdan okunabilir ama değiştirilemez.</summary>
     public IReadOnlyList<ChatMesaji> Gecmis => _gecmis.AsReadOnly();
 
@@ -33,7 +39,9 @@ public class ChatServisi
         var kullaniciMesaji = new ChatMesaji("user", metin);
 
         // Model önceki mesajları hatırlamaz; her istekte tüm geçmiş gönderilir.
-        var gonderilecekler = new List<ChatMesaji>(_gecmis) { kullaniciMesaji };
+        var gonderilecekler = new List<ChatMesaji> { new("system", SistemTalimati) };
+        gonderilecekler.AddRange(_gecmis);
+        gonderilecekler.Add(kullaniciMesaji);
 
         string json = JsonSerializer.Serialize(new
         {
@@ -42,7 +50,7 @@ public class ChatServisi
             stream = false
         });
 
-        string yanitJson = await IstekGonderAsync(json);
+        string yanitJson = await IstekGonderAsync(HttpMethod.Post, "/api/chat", json);
         string cevap = CevabiCoz(yanitJson);
 
         // İstek başarısız olursa buraya gelinmez, geçmiş bozulmaz.
@@ -52,13 +60,47 @@ public class ChatServisi
         return cevap;
     }
 
-    /// <summary>JSON gövdeyi sunucuya POST eder ve yanıt metnini döndürür.</summary>
-    private async Task<string> IstekGonderAsync(string json)
+    /// <summary>Konuşma geçmişini siler; bot önceki mesajları unutur.</summary>
+    public void GecmisiTemizle()
+    {
+        _gecmis.Clear();
+    }
+
+    /// <summary>Ollama'da yüklü modellerin adlarını getirir.</summary>
+    /// <exception cref="ChatServisiException">Liste alınamazsa fırlatılır.</exception>
+    public async Task<List<string>> ModelleriGetirAsync()
+    {
+        string yanitJson = await IstekGonderAsync(HttpMethod.Get, "/api/tags");
+
+        try
+        {
+            using JsonDocument belge = JsonDocument.Parse(yanitJson);
+
+            return belge.RootElement
+                .GetProperty("models")
+                .EnumerateArray()
+                .Select(model => model.GetProperty("name").GetString() ?? "")
+                .Where(ad => ad.Length > 0)
+                .ToList();
+        }
+        catch (Exception hata) when (hata is JsonException or KeyNotFoundException or InvalidOperationException)
+        {
+            throw new ChatServisiException("Model listesi okunamadı.", hata);
+        }
+    }
+
+    /// <summary>Sunucuya istek gönderir ve yanıt metnini döndürür.</summary>
+    private async Task<string> IstekGonderAsync(HttpMethod yontem, string yol, string? json = null)
     {
         try
         {
-            using var govde = new StringContent(json, Encoding.UTF8, "application/json");
-            using HttpResponseMessage yanit = await _httpClient.PostAsync("/api/chat", govde);
+            using var istek = new HttpRequestMessage(yontem, yol);
+            if (json != null)
+            {
+                istek.Content = new StringContent(json, Encoding.UTF8, "application/json");
+            }
+
+            using HttpResponseMessage yanit = await _httpClient.SendAsync(istek);
 
             if (yanit.StatusCode == HttpStatusCode.NotFound)
             {

@@ -7,6 +7,52 @@ public partial class AnaForm : Form
     public AnaForm()
     {
         InitializeComponent();
+        cmbModel.Items.Add(_chatServisi.Model);
+        cmbModel.SelectedIndex = 0;
+    }
+
+    private async void AnaForm_Load(object sender, EventArgs e)
+    {
+        try
+        {
+            List<string> modeller = await _chatServisi.ModelleriGetirAsync();
+
+            foreach (string model in modeller)
+            {
+                if (!cmbModel.Items.Contains(model))
+                {
+                    cmbModel.Items.Add(model);
+                }
+            }
+        }
+        catch (ChatServisiException hata)
+        {
+            MesajYaz("Hata", hata.Message, Color.Firebrick);
+        }
+    }
+
+    private void cmbModel_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        if (cmbModel.SelectedItem is string model)
+        {
+            _chatServisi.Model = model;
+        }
+    }
+
+    private void btnTemizle_Click(object sender, EventArgs e)
+    {
+        DialogResult secim = MessageBox.Show(
+            "Konuşma geçmişi silinsin mi?",
+            "Geçmişi Temizle",
+            MessageBoxButtons.YesNo,
+            MessageBoxIcon.Question);
+
+        if (secim == DialogResult.Yes)
+        {
+            _chatServisi.GecmisiTemizle();
+            rtbSohbet.Clear();
+            txtMesaj.Focus();
+        }
     }
 
     private async void btnGonder_Click(object sender, EventArgs e)
@@ -55,6 +101,8 @@ public partial class AnaForm : Form
     {
         btnGonder.Enabled = !bekleniyor;
         txtMesaj.Enabled = !bekleniyor;
+        cmbModel.Enabled = !bekleniyor;
+        btnTemizle.Enabled = !bekleniyor;
         lblDurum.Text = bekleniyor ? "Bot yazıyor..." : "Hazır";
 
         if (!bekleniyor)

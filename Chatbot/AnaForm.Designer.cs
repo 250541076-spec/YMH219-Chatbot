@@ -21,6 +21,9 @@ partial class AnaForm
         txtMesaj = new TextBox();
         btnGonder = new Button();
         lblDurum = new Label();
+        lblModel = new Label();
+        cmbModel = new ComboBox();
+        btnTemizle = new Button();
         SuspendLayout();
         //
         // rtbSohbet
@@ -28,10 +31,10 @@ partial class AnaForm
         rtbSohbet.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         rtbSohbet.BackColor = Color.White;
         rtbSohbet.Font = new Font("Segoe UI", 11F);
-        rtbSohbet.Location = new Point(12, 12);
+        rtbSohbet.Location = new Point(12, 50);
         rtbSohbet.Name = "rtbSohbet";
         rtbSohbet.ReadOnly = true;
-        rtbSohbet.Size = new Size(776, 508);
+        rtbSohbet.Size = new Size(776, 470);
         rtbSohbet.TabIndex = 2;
         rtbSohbet.Text = "";
         //
@@ -66,12 +69,44 @@ partial class AnaForm
         lblDurum.TabIndex = 3;
         lblDurum.Text = "Hazır";
         //
+        // lblModel
+        //
+        lblModel.AutoSize = true;
+        lblModel.Location = new Point(12, 18);
+        lblModel.Name = "lblModel";
+        lblModel.Size = new Size(44, 15);
+        lblModel.TabIndex = 4;
+        lblModel.Text = "Model:";
+        //
+        // cmbModel
+        //
+        cmbModel.DropDownStyle = ComboBoxStyle.DropDownList;
+        cmbModel.Location = new Point(62, 14);
+        cmbModel.Name = "cmbModel";
+        cmbModel.Size = new Size(200, 23);
+        cmbModel.TabIndex = 5;
+        cmbModel.SelectedIndexChanged += cmbModel_SelectedIndexChanged;
+        //
+        // btnTemizle
+        //
+        btnTemizle.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnTemizle.Location = new Point(668, 11);
+        btnTemizle.Name = "btnTemizle";
+        btnTemizle.Size = new Size(120, 29);
+        btnTemizle.TabIndex = 6;
+        btnTemizle.Text = "Geçmişi Temizle";
+        btnTemizle.UseVisualStyleBackColor = true;
+        btnTemizle.Click += btnTemizle_Click;
+        //
         // AnaForm
         //
         AcceptButton = btnGonder;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(800, 600);
+        Controls.Add(btnTemizle);
+        Controls.Add(cmbModel);
+        Controls.Add(lblModel);
         Controls.Add(lblDurum);
         Controls.Add(btnGonder);
         Controls.Add(txtMesaj);
@@ -80,6 +115,7 @@ partial class AnaForm
         Name = "AnaForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Sohbet Botu";
+        Load += AnaForm_Load;
         ResumeLayout(false);
         PerformLayout();
     }
@@ -90,4 +126,7 @@ partial class AnaForm
     private TextBox txtMesaj;
     private Button btnGonder;
     private Label lblDurum;
+    private Label lblModel;
+    private ComboBox cmbModel;
+    private Button btnTemizle;
 }
