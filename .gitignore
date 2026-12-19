@@ -1,0 +1,16 @@
+# Derleme çıktıları
+bin/
+obj/
+
+# Visual Studio dosyaları
+.vs/
+*.user
+*.suo
+
+# Gizli bilgiler (API anahtarı vb.)
+.env
+appsettings.local.json
+
+# İşletim sistemi dosyaları
+.DS_Store
+Thumbs.db
