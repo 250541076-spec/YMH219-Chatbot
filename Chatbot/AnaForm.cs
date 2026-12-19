@@ -26,6 +26,13 @@ public partial class AnaForm : Form
             string cevap = await _chatServisi.MesajGonderAsync(metin);
             MesajYaz("Bot", cevap, Color.SeaGreen);
         }
+        catch (ChatServisiException hata)
+        {
+            MesajYaz("Hata", hata.Message, Color.Firebrick);
+
+            // Kullanıcı mesajını yeniden yazmadan tekrar deneyebilsin.
+            txtMesaj.Text = metin;
+        }
         finally
         {
             BeklemeDurumu(false);
