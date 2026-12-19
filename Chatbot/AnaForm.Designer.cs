@@ -24,6 +24,8 @@ partial class AnaForm
         lblModel = new Label();
         cmbModel = new ComboBox();
         btnTemizle = new Button();
+        btnKaydet = new Button();
+        btnAc = new Button();
         SuspendLayout();
         //
         // rtbSohbet
@@ -98,12 +100,36 @@ partial class AnaForm
         btnTemizle.UseVisualStyleBackColor = true;
         btnTemizle.Click += btnTemizle_Click;
         //
+        // btnKaydet
+        //
+        btnKaydet.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnKaydet.Location = new Point(464, 11);
+        btnKaydet.Name = "btnKaydet";
+        btnKaydet.Size = new Size(96, 29);
+        btnKaydet.TabIndex = 7;
+        btnKaydet.Text = "Kaydet";
+        btnKaydet.UseVisualStyleBackColor = true;
+        btnKaydet.Click += btnKaydet_Click;
+        //
+        // btnAc
+        //
+        btnAc.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnAc.Location = new Point(566, 11);
+        btnAc.Name = "btnAc";
+        btnAc.Size = new Size(96, 29);
+        btnAc.TabIndex = 8;
+        btnAc.Text = "Aç";
+        btnAc.UseVisualStyleBackColor = true;
+        btnAc.Click += btnAc_Click;
+        //
         // AnaForm
         //
         AcceptButton = btnGonder;
         AutoScaleDimensions = new SizeF(7F, 15F);
         AutoScaleMode = AutoScaleMode.Font;
         ClientSize = new Size(800, 600);
+        Controls.Add(btnAc);
+        Controls.Add(btnKaydet);
         Controls.Add(btnTemizle);
         Controls.Add(cmbModel);
         Controls.Add(lblModel);
@@ -111,7 +137,7 @@ partial class AnaForm
         Controls.Add(btnGonder);
         Controls.Add(txtMesaj);
         Controls.Add(rtbSohbet);
-        MinimumSize = new Size(480, 360);
+        MinimumSize = new Size(640, 360);
         Name = "AnaForm";
         StartPosition = FormStartPosition.CenterScreen;
         Text = "Sohbet Botu";
@@ -129,4 +155,6 @@ partial class AnaForm
     private Label lblModel;
     private ComboBox cmbModel;
     private Button btnTemizle;
+    private Button btnKaydet;
+    private Button btnAc;
 }

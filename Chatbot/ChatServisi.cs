@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 
 namespace Chatbot;
@@ -7,6 +8,13 @@ namespace Chatbot;
 /// <summary>Ollama ile iletişimi ve konuşma geçmişini yönetir.</summary>
 public class ChatServisi
 {
+    private static readonly JsonSerializerOptions DosyaAyarlari = new()
+    {
+        WriteIndented = true,
+        // Türkçe karakterler dosyada okunabilir kalsın.
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
+    };
+
     private readonly HttpClient _httpClient;
     private readonly List<ChatMesaji> _gecmis = new();
 
@@ -64,6 +72,56 @@ public class ChatServisi
     public void GecmisiTemizle()
     {
         _gecmis.Clear();
+    }
+
+    /// <summary>Konuşma geçmişini JSON dosyasına yazar.</summary>
+    /// <exception cref="ChatServisiException">Dosya yazılamazsa fırlatılır.</exception>
+    public async Task GecmisiKaydetAsync(string dosyaYolu)
+    {
+        try
+        {
+            string json = JsonSerializer.Serialize(_gecmis, DosyaAyarlari);
+            await File.WriteAllTextAsync(dosyaYolu, json);
+        }
+        catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+        {
+            throw new ChatServisiException("Sohbet dosyaya kaydedilemedi.", hata);
+        }
+    }
+
+    /// <summary>Kayıtlı bir sohbeti okur ve mevcut geçmişin yerine koyar.</summary>
+    /// <exception cref="ChatServisiException">Dosya okunamazsa fırlatılır.</exception>
+    public async Task GecmisiYukleAsync(string dosyaYolu)
+    {
+        List<ChatMesaji>? mesajlar;
+
+        try
+        {
+            string json = await File.ReadAllTextAsync(dosyaYolu);
+            mesajlar = JsonSerializer.Deserialize<List<ChatMesaji>>(json);
+        }
+        catch (Exception hata) when (hata is IOException or UnauthorizedAccessException)
+        {
+            throw new ChatServisiException("Sohbet dosyası okunamadı.", hata);
+        }
+        catch (JsonException hata)
+        {
+            throw new ChatServisiException("Bu dosya geçerli bir sohbet dosyası değil.", hata);
+        }
+
+        if (mesajlar == null || !mesajlar.All(MesajGecerliMi))
+        {
+            throw new ChatServisiException("Bu dosya geçerli bir sohbet dosyası değil.");
+        }
+
+        // Dosya sorunsuz okunduysa eski geçmişin yerine geçer.
+        _gecmis.Clear();
+        _gecmis.AddRange(mesajlar);
+    }
+
+    private static bool MesajGecerliMi(ChatMesaji? mesaj)
+    {
+        return mesaj is { Rol: "user" or "assistant", Icerik: not null };
     }
 
     /// <summary>Ollama'da yüklü modellerin adlarını getirir.</summary>

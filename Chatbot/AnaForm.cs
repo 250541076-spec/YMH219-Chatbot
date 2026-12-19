@@ -55,6 +55,60 @@ public partial class AnaForm : Form
         }
     }
 
+    private async void btnKaydet_Click(object sender, EventArgs e)
+    {
+        if (_chatServisi.Gecmis.Count == 0)
+        {
+            MessageBox.Show("Kaydedilecek bir konuşma yok.", "Sohbeti Kaydet");
+            return;
+        }
+
+        using var pencere = new SaveFileDialog
+        {
+            Filter = "Sohbet dosyası (*.json)|*.json",
+            FileName = $"sohbet-{DateTime.Now:yyyy-MM-dd-HHmm}.json"
+        };
+
+        if (pencere.ShowDialog() != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            await _chatServisi.GecmisiKaydetAsync(pencere.FileName);
+            lblDurum.Text = "Sohbet kaydedildi";
+        }
+        catch (ChatServisiException hata)
+        {
+            MesajYaz("Hata", hata.Message, Color.Firebrick);
+        }
+    }
+
+    private async void btnAc_Click(object sender, EventArgs e)
+    {
+        using var pencere = new OpenFileDialog
+        {
+            Filter = "Sohbet dosyası (*.json)|*.json"
+        };
+
+        if (pencere.ShowDialog() != DialogResult.OK)
+        {
+            return;
+        }
+
+        try
+        {
+            await _chatServisi.GecmisiYukleAsync(pencere.FileName);
+            GecmisiGoster();
+            lblDurum.Text = "Sohbet açıldı";
+        }
+        catch (ChatServisiException hata)
+        {
+            MesajYaz("Hata", hata.Message, Color.Firebrick);
+        }
+    }
+
     private async void btnGonder_Click(object sender, EventArgs e)
     {
         string metin = txtMesaj.Text.Trim();
@@ -63,14 +117,14 @@ public partial class AnaForm : Form
             return;
         }
 
-        MesajYaz("Sen", metin, Color.RoyalBlue);
+        KullaniciMesajiYaz(metin);
         txtMesaj.Clear();
         BeklemeDurumu(true);
 
         try
         {
             string cevap = await _chatServisi.MesajGonderAsync(metin);
-            MesajYaz("Bot", cevap, Color.SeaGreen);
+            BotMesajiYaz(cevap);
         }
         catch (ChatServisiException hata)
         {
@@ -84,6 +138,28 @@ public partial class AnaForm : Form
             BeklemeDurumu(false);
         }
     }
+
+    /// <summary>Sohbet alanını servisteki geçmişe göre yeniden yazar.</summary>
+    private void GecmisiGoster()
+    {
+        rtbSohbet.Clear();
+
+        foreach (ChatMesaji mesaj in _chatServisi.Gecmis)
+        {
+            if (mesaj.Rol == "user")
+            {
+                KullaniciMesajiYaz(mesaj.Icerik);
+            }
+            else
+            {
+                BotMesajiYaz(mesaj.Icerik);
+            }
+        }
+    }
+
+    private void KullaniciMesajiYaz(string metin) => MesajYaz("Sen", metin, Color.RoyalBlue);
+
+    private void BotMesajiYaz(string metin) => MesajYaz("Bot", metin, Color.SeaGreen);
 
     /// <summary>Sohbet alanına renkli başlıkla bir mesaj ekler.</summary>
     private void MesajYaz(string gonderen, string metin, Color renk)
@@ -103,6 +179,8 @@ public partial class AnaForm : Form
         txtMesaj.Enabled = !bekleniyor;
         cmbModel.Enabled = !bekleniyor;
         btnTemizle.Enabled = !bekleniyor;
+        btnKaydet.Enabled = !bekleniyor;
+        btnAc.Enabled = !bekleniyor;
         lblDurum.Text = bekleniyor ? "Bot yazıyor..." : "Hazır";
 
         if (!bekleniyor)
